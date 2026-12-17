@@ -27,6 +27,24 @@ fetch_source() {
     git -C "$dir" submodule update --init --recursive
 }
 
+# Apply the recipe's patches to a freshly fetched upstream tree: apply_patches <dir> <patch>...
+# Skipping a patch that is already in the tree keeps a second run in the same work directory from failing.
+apply_patches() {
+    dir=$1; shift
+    for p in "$@"; do
+        [ -f "$p" ] || continue
+        if git -C "$dir" apply --check "$p" 2>/dev/null; then
+            git -C "$dir" apply "$p" || { echo "cannot apply $p" >&2; exit 1; }
+            echo "patched: $(basename "$p")"
+        elif git -C "$dir" apply --reverse --check "$p" 2>/dev/null; then
+            echo "already patched: $(basename "$p")"
+        else
+            echo "cannot apply $p (context does not match)" >&2
+            exit 1
+        fi
+    done
+}
+
 # Package a built core: package_core <core> <target> <path-to-.so>
 package_core() {
     core=$1; target=$2; lib=$3

@@ -16,6 +16,7 @@ if [ "$TARGET" = linux-x86_64 ]; then
     [ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null)" = "$UPSTREAM_REV" ] || fetch_source "$UPSTREAM_URL" "$UPSTREAM_REV" "$SRC"
     BUILD_DIR=$SRC/$MAKE_DIR
     clean_tree "$SRC"
+    apply_patches "$SRC" "$HERE"/patches/*.patch
     if [ "${IN_DEBIAN12:-0}" = 1 ]; then
         CXXFLAGS="-include stddef.h" make -C "$BUILD_DIR" -j"$(nproc)" platform=unix GLEW_EGL=1
     else
@@ -54,6 +55,7 @@ fetch_source "$UPSTREAM_URL" "$UPSTREAM_REV" "$SRC"
 BUILD_DIR=$SRC/$MAKE_DIR
 
 clean_tree "$SRC"
+apply_patches "$SRC" "$HERE"/patches/*.patch
 # LDFLAGS goes in through the environment so the Makefile's own "LDFLAGS +=" still applies.
 CFLAGS="$PNG_OPTS" LDFLAGS="$CROSS_LIB" make -C "$BUILD_DIR" -j"$(nproc)" platform="$PLATFORM" $EXTRA AS="${AS_CMD:-as}" \
     CC="$CROSS_CC $CROSS_CPU $CROSS_INC" CXX="$CROSS_CXX $CROSS_CPU $CROSS_INC -include stddef.h"

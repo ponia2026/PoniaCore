@@ -18,13 +18,13 @@ if [ "$TARGET" = linux-x86_64 ]; then
     clean_tree "$SRC"
     apply_patches "$SRC" "$HERE"/patches/*.patch
     if [ "${IN_DEBIAN12:-0}" = 1 ]; then
-        CXXFLAGS="-include stddef.h" make -C "$BUILD_DIR" -j"$(nproc)" platform=unix GLEW_EGL=1
+        CXXFLAGS="-include stddef.h -include cfloat" make -C "$BUILD_DIR" -j"$(nproc)" platform=unix GLEW_EGL=1
     else
         ROOT=${DEBIAN_AMD64_ROOT:-/chroot/bookworm-amd64}; SUDO=${SUDO:-sudo}
         $SUDO mkdir -p "$ROOT/mnt/work"
         $SUDO mount --bind "$WORK_DIR" "$ROOT/mnt/work"
         trap "$SUDO umount \"$ROOT/mnt/work\"" EXIT
-        $SUDO chroot "$ROOT" /bin/sh -c "CXXFLAGS=\"-include stddef.h\" make -C /mnt/work/$CORE/$MAKE_DIR -j$(nproc) platform=unix GLEW_EGL=1"
+        $SUDO chroot "$ROOT" /bin/sh -c "CXXFLAGS=\"-include stddef.h -include cfloat\" make -C /mnt/work/$CORE/$MAKE_DIR -j$(nproc) platform=unix GLEW_EGL=1"
         $SUDO chown -R "$(id -u):$(id -g)" "$SRC"
     fi
     LIBFILE=$BUILD_DIR/${CORE}_libretro.so
@@ -58,7 +58,7 @@ clean_tree "$SRC"
 apply_patches "$SRC" "$HERE"/patches/*.patch
 # LDFLAGS goes in through the environment so the Makefile's own "LDFLAGS +=" still applies.
 CFLAGS="$PNG_OPTS" LDFLAGS="$CROSS_LIB" make -C "$BUILD_DIR" -j"$(nproc)" platform="$PLATFORM" $EXTRA AS="${AS_CMD:-as}" \
-    CC="$CROSS_CC $CROSS_CPU $CROSS_INC" CXX="$CROSS_CXX $CROSS_CPU $CROSS_INC -include stddef.h"
+    CC="$CROSS_CC $CROSS_CPU $CROSS_INC" CXX="$CROSS_CXX $CROSS_CPU $CROSS_INC -include stddef.h -include cfloat"
 
 LIBFILE=$BUILD_DIR/${CORE}_libretro.so
 [ -f "$LIBFILE" ] || { echo "build did not produce $LIBFILE" >&2; exit 1; }

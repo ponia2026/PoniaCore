@@ -43,8 +43,11 @@ esac
 [ "${KEEP_BUILD:-0}" = 1 ] || make -C "$SRC" -f makefile clean >/dev/null 2>&1 || true
 eval make -C "$SRC" -f makefile -j"$(nproc)" $COMMON $PLAT
 
-LIBFILE=$(find "$SRC" -maxdepth 1 -name "${CORE}_libretro*.so" | head -n 1)
-[ -n "$LIBFILE" ] && [ -f "$LIBFILE" ] || { echo "build did not produce ${CORE}_libretro.so" >&2; exit 1; }
+# The makefile names the library after the subtarget (arcade_libretro.so); it is renamed to the core name here.
+BUILT=$(find "$SRC" -maxdepth 1 -name '*_libretro.so' | head -n 1)
+[ -n "$BUILT" ] && [ -f "$BUILT" ] || { echo "build did not produce a libretro core in $SRC" >&2; exit 1; }
+LIBFILE=$SRC/${CORE}_libretro.so
+[ "$BUILT" = "$LIBFILE" ] || mv "$BUILT" "$LIBFILE"
 $STRIP --strip-unneeded "$LIBFILE"
 ls -l "$LIBFILE"
 package_core "$CORE" "$TARGET" "$LIBFILE"

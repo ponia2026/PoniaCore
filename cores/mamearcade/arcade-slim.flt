@@ -1,0 +1,10 @@
+// Driver filter for the mamearcade core: one source file per line, relative to src/mame.
+// Only the drivers listed here (and the devices they pull in) are compiled.
+// Start small, check the output size, then add families.
+capcom/1942.cpp
+capcom/cps1.cpp
+capcom/cps2.cpp
+galaxian/galaxian.cpp
+namco/galaga.cpp
+pacman/pacman.cpp
+snk/neogeo.cpp

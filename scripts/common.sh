@@ -27,6 +27,36 @@ fetch_source() {
     git -C "$dir" submodule update --init --recursive
 }
 
+# Download a pinned upstream revision as a tarball, without git history: fetch_tarball <repo-url> <commit> <dir>
+# The tarball is kept in $WORK_DIR/dl so a CI cache can reuse it; the tree is unpacked fresh on every call.
+fetch_tarball() {
+    url=${1%.git}; rev=$2; dir=$3
+    tgz=$WORK_DIR/dl/$(basename "$url")-$rev.tar.gz
+    mkdir -p "$WORK_DIR/dl"
+    if [ ! -s "$tgz" ]; then
+        curl -fL --retry 3 -o "$tgz.part" "$url/archive/$rev.tar.gz"
+        mv "$tgz.part" "$tgz"
+    fi
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    tar -xzf "$tgz" -C "$dir" --strip-components=1
+}
+
+# Same as apply_patches, for a tree that is not a git checkout: apply_patches_plain <dir> <patch>...
+apply_patches_plain() {
+    dir=$1; shift
+    for p in "$@"; do
+        [ -f "$p" ] || continue
+        if patch -d "$dir" -p1 -N --dry-run -s <"$p" >/dev/null 2>&1; then
+            patch -d "$dir" -p1 -N -s <"$p" || { echo "cannot apply $p" >&2; exit 1; }
+            echo "patched: $(basename "$p")"
+        else
+            echo "cannot apply $p (context does not match)" >&2
+            exit 1
+        fi
+    done
+}
+
 # Apply the recipe's patches to a freshly fetched upstream tree: apply_patches <dir> <patch>...
 # Skipping a patch that is already in the tree keeps a second run in the same work directory from failing.
 apply_patches() {

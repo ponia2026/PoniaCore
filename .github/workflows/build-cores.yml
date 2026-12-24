@@ -20,7 +20,35 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - name: Host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 gcc-12 g++-12             gcc-12-aarch64-linux-gnu g++-12-aarch64-linux-gnu gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf             debootstrap qemu-user-static debian-archive-keyring
+      - name: Source tarball cache
+        uses: actions/cache@v4
+        with:
+          path: work/dl
+          key: src-${{ inputs.core }}-${{ hashFiles(format('cores/{0}/recipe.env', inputs.core)) }}
+      - name: Sysroot cache
+        if: inputs.target != 'linux-x86_64'
+        id: sysroot-cache
+        uses: actions/cache@v4
+        with:
+          path: /chroot/sysroot-cache
+          key: sysroot-${{ inputs.target }}-${{ hashFiles('scripts/make-sysroot.sh') }}
+      - name: Sysroot
+        if: inputs.target != 'linux-x86_64'
+        run: |
+          case "${{ inputs.target }}" in
+            linux-arm64) arch=arm64 ;;
+            linux-armhf) arch=armhf ;;
+          esac
+          sudo mkdir -p /chroot/sysroot-cache
+          sudo sh scripts/make-sysroot.sh "$arch" "/chroot/sysroot-cache/bookworm-$arch"
+          sudo chown -R "$(id -u):$(id -g)" /chroot/sysroot-cache
+          sudo ln -sfn "/chroot/sysroot-cache/bookworm-$arch" "/chroot/bookworm-$arch"
       - name: Build
+        timeout-minutes: 300
         run: sh cores/${{ inputs.core }}/build.sh ${{ inputs.target }}
       - uses: actions/upload-artifact@v4
         with:

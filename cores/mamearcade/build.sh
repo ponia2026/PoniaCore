@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the mamearcade core for one target. Usage: build.sh <target>
 # Targets: linux-x86_64 (native), linux-arm64 and linux-armhf (cross-compiled against a Debian 12 sysroot),
-# android-arm64 (arm64-v8a, Android NDK).
+# android-arm64 (arm64-v8a) and android-arm (armeabi-v7a), both with the Android NDK.
 # The source is a pinned tarball, not a git checkout. The upstream makefile is called directly: the build first
 # compiles its own helper tools with the host compiler (CROSS_BUILD=1), then the core with the target compiler.
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -15,17 +15,21 @@ SRC=$WORK_DIR/$CORE
 fetch_tarball "$UPSTREAM_URL" "$UPSTREAM_REV" "$SRC"
 apply_patches_plain "$SRC" "$HERE"/patches/*.patch
 
-# The filter path is resolved relative to the source tree.
-cp "$HERE/$DRIVER_FILTER" "$SRC/src/mame/$DRIVER_FILTER"
+# A custom filter path is resolved relative to the source tree; without one, the upstream arcade.flt applies.
+FILTER_OPT=
+if [ -n "$DRIVER_FILTER" ]; then
+    cp "$HERE/$DRIVER_FILTER" "$SRC/src/mame/$DRIVER_FILTER"
+    FILTER_OPT="SOURCEFILTER=src/mame/$DRIVER_FILTER"
+fi
 
 # Size-oriented options shared by all targets.
-COMMON="OSD=retro CONFIG=libretro TARGET=mame SUBTARGET=arcade SOURCEFILTER=src/mame/$DRIVER_FILTER \
+COMMON="OSD=retro CONFIG=libretro TARGET=mame SUBTARGET=arcade $FILTER_OPT \
     NO_USE_MIDI=1 NO_USE_PORTAUDIO=1 REGENIE=1 NOWERROR=1 OPTIMIZE=s SYMBOLS=0 TARGETOS=linux"
 GC="-ffunction-sections -fdata-sections"
 LDGC="-Wl,--gc-sections -Wl,--as-needed"
 
 case "$TARGET" in
-    android-arm64)
+    android-arm64|android-arm)
         NDK=${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}
         [ -d "$NDK" ] || { echo "ANDROID_NDK_HOME is not set to an NDK directory" >&2; exit 1; }
         STRIP=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip
@@ -47,10 +51,11 @@ esac
 
 # KEEP_BUILD=1 reuses the object files of the last run.
 [ "${KEEP_BUILD:-0}" = 1 ] || make -C "$SRC" -f makefile clean >/dev/null 2>&1 || true
-if [ "$TARGET" = android-arm64 ]; then
+case "$TARGET" in android-arm64|android-arm) ANDROID=1 ;; *) ANDROID= ;; esac
+if [ -n "$ANDROID" ]; then
     # The libretro makefile selects the NDK toolchain and the Android defaults (portable C backend, no network).
     export ANDROID_NDK_HOME=$NDK
-    make -C "$SRC" -f Makefile.libretro -j"$(nproc)" platform=android-arm64 SUBTARGET=arcade         SOURCEFILTER=src/mame/$DRIVER_FILTER OPTIMIZE=s SYMBOLS=0 NOWERROR=1
+    make -C "$SRC" -f Makefile.libretro -j"$(nproc)" platform=$TARGET SUBTARGET=arcade         $FILTER_OPT OPTIMIZE=s SYMBOLS=0 NOWERROR=1
 else
     eval make -C "$SRC" -f makefile -j"$(nproc)" $COMMON $PLAT
 fi

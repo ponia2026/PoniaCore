@@ -8,9 +8,12 @@ on:
         description: "Core directory name under cores/ (e.g. mupen64plus_next)"
         required: true
       target:
-        description: "Target id (linux-x86_64, linux-arm64, linux-armhf, android-arm64)"
+        description: "Target id (linux-x86_64, linux-arm64, linux-armhf, android-arm64, android-arm)"
         required: true
         default: linux-arm64
+      driver_filter:
+        description: "Driver filter file in the core directory (empty = the core's default)"
+        required: false
       tag:
         description: "Release tag to publish to (empty = build only)"
         required: false
@@ -49,6 +52,8 @@ jobs:
           sudo ln -sfn "/chroot/sysroot-cache/bookworm-$arch" "/chroot/bookworm-$arch"
       - name: Build
         timeout-minutes: 300
+        env:
+          DRIVER_FILTER: ${{ inputs.driver_filter }}
         run: sh cores/${{ inputs.core }}/build.sh ${{ inputs.target }}
       - uses: actions/upload-artifact@v4
         with:

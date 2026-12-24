@@ -11,7 +11,7 @@ OUT_DIR=${OUT_DIR:-$REPO_ROOT/dist}
 # Validate the target id passed as the first argument of build.sh.
 check_target() {
     case "$1" in
-        linux-x86_64|linux-arm64|linux-armhf|android-arm64) ;;
+        linux-x86_64|linux-arm64|linux-armhf|android-arm64|android-arm) ;;
         *) echo "unsupported target: $1" >&2; exit 2 ;;
     esac
 }

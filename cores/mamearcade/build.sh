@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build the mamearcade core for one target. Usage: build.sh <target>
-# Targets: linux-x86_64 (native), linux-arm64 and linux-armhf (cross-compiled against a Debian 12 sysroot).
+# Targets: linux-x86_64 (native), linux-arm64 and linux-armhf (cross-compiled against a Debian 12 sysroot),
+# android-arm64 (arm64-v8a, Android NDK).
 # The source is a pinned tarball, not a git checkout. The upstream makefile is called directly: the build first
 # compiles its own helper tools with the host compiler (CROSS_BUILD=1), then the core with the target compiler.
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -24,6 +25,11 @@ GC="-ffunction-sections -fdata-sections"
 LDGC="-Wl,--gc-sections -Wl,--as-needed"
 
 case "$TARGET" in
+    android-arm64)
+        NDK=${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}
+        [ -d "$NDK" ] || { echo "ANDROID_NDK_HOME is not set to an NDK directory" >&2; exit 1; }
+        STRIP=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip
+        ;;
     linux-x86_64)
         STRIP=strip
         PLAT="PTR64=1 PLATFORM=x86 ARCHOPTS=\"$GC\" LDOPTS=\"$LDGC\""
@@ -41,10 +47,16 @@ esac
 
 # KEEP_BUILD=1 reuses the object files of the last run.
 [ "${KEEP_BUILD:-0}" = 1 ] || make -C "$SRC" -f makefile clean >/dev/null 2>&1 || true
-eval make -C "$SRC" -f makefile -j"$(nproc)" $COMMON $PLAT
+if [ "$TARGET" = android-arm64 ]; then
+    # The libretro makefile selects the NDK toolchain and the Android defaults (portable C backend, no network).
+    export ANDROID_NDK_HOME=$NDK
+    make -C "$SRC" -f Makefile.libretro -j"$(nproc)" platform=android-arm64 SUBTARGET=arcade         SOURCEFILTER=src/mame/$DRIVER_FILTER OPTIMIZE=s SYMBOLS=0 NOWERROR=1
+else
+    eval make -C "$SRC" -f makefile -j"$(nproc)" $COMMON $PLAT
+fi
 
 # The makefile names the library after the subtarget (arcade_libretro.so); it is renamed to the core name here.
-BUILT=$(find "$SRC" -maxdepth 1 -name '*_libretro.so' | head -n 1)
+BUILT=$(find "$SRC" -maxdepth 1 -name '*_libretro*.so' | head -n 1)
 [ -n "$BUILT" ] && [ -f "$BUILT" ] || { echo "build did not produce a libretro core in $SRC" >&2; exit 1; }
 LIBFILE=$SRC/${CORE}_libretro.so
 [ "$BUILT" = "$LIBFILE" ] || mv "$BUILT" "$LIBFILE"

@@ -8,7 +8,7 @@ on:
         description: "Core directory name under cores/ (e.g. mupen64plus_next)"
         required: true
       target:
-        description: "Target id (linux-x86_64, linux-arm64, linux-armhf)"
+        description: "Target id (linux-x86_64, linux-arm64, linux-armhf, android-arm64)"
         required: true
         default: linux-arm64
       tag:
@@ -30,14 +30,14 @@ jobs:
           path: work/dl
           key: src-${{ inputs.core }}-${{ hashFiles(format('cores/{0}/recipe.env', inputs.core)) }}
       - name: Sysroot cache
-        if: inputs.target != 'linux-x86_64'
+        if: startsWith(inputs.target, 'linux-arm')
         id: sysroot-cache
         uses: actions/cache@v4
         with:
           path: /chroot/sysroot-cache
           key: sysroot-${{ inputs.target }}-${{ hashFiles('scripts/make-sysroot.sh') }}
       - name: Sysroot
-        if: inputs.target != 'linux-x86_64'
+        if: startsWith(inputs.target, 'linux-arm')
         run: |
           case "${{ inputs.target }}" in
             linux-arm64) arch=arm64 ;;

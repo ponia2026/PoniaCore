@@ -38,6 +38,14 @@ case "$TARGET" in
         STRIP=strip
         PLAT="PTR64=1 PLATFORM=x86 ARCHOPTS=\"$GC\" LDOPTS=\"$LDGC\""
         ;;
+    windows-x86_64)
+        # MinGW-w64 cross build from Linux; the posix thread model is required by the C++ threading support.
+        TRIPLE=x86_64-w64-mingw32
+        STRIP=$TRIPLE-strip
+        PLAT="TARGETOS=windows PTR64=1 PLATFORM=x86 CROSS_BUILD=1 \
+            OVERRIDE_CC=$TRIPLE-gcc-posix OVERRIDE_CXX=$TRIPLE-g++-posix OVERRIDE_LD=$TRIPLE-g++-posix OVERRIDE_AR=$TRIPLE-ar \
+            ARCHOPTS=\"$GC\" LDOPTS=\"$LDGC -static-libgcc -static-libstdc++\""
+        ;;
     linux-arm64|linux-armhf)
         setup_cross "$TARGET"
         STRIP=$CROSS_STRIP
@@ -62,9 +70,10 @@ else
 fi
 
 # The makefile names the library after the subtarget (arcade_libretro.so); it is renamed to the core name here.
-BUILT=$(find "$SRC" -maxdepth 1 -name '*_libretro*.so' | head -n 1)
+BUILT=$(find "$SRC" -maxdepth 1 \( -name '*_libretro*.so' -o -name '*_libretro*.dll' \) | head -n 1)
 [ -n "$BUILT" ] && [ -f "$BUILT" ] || { echo "build did not produce a libretro core in $SRC" >&2; exit 1; }
-LIBFILE=$SRC/${CORE}_libretro.so
+case "$TARGET" in windows-*) LIBEXT=dll ;; *) LIBEXT=so ;; esac
+LIBFILE=$SRC/${CORE}_libretro.$LIBEXT
 [ "$BUILT" = "$LIBFILE" ] || mv "$BUILT" "$LIBFILE"
 $STRIP --strip-unneeded "$LIBFILE"
 ls -l "$LIBFILE"

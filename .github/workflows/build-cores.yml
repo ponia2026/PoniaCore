@@ -26,7 +26,7 @@ jobs:
       - name: Host packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3 gcc-12 g++-12             gcc-12-aarch64-linux-gnu g++-12-aarch64-linux-gnu gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf             debootstrap qemu-user-static gnupg curl
+          sudo apt-get install -y --no-install-recommends python3 gcc-12 g++-12             gcc-12-aarch64-linux-gnu g++-12-aarch64-linux-gnu gcc-12-arm-linux-gnueabihf g++-12-arm-linux-gnueabihf             debootstrap qemu-user-static gnupg curl gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
       - name: Source tarball cache
         uses: actions/cache@v4
         with:

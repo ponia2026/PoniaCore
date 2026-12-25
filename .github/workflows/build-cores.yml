@@ -20,7 +20,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    # The Windows cross toolchain needs a C++20-capable MinGW-w64, which only the newer image ships.
+    runs-on: ${{ startsWith(inputs.target, 'windows') && 'ubuntu-24.04' || 'ubuntu-22.04' }}
     steps:
       - uses: actions/checkout@v4
       - name: Host packages

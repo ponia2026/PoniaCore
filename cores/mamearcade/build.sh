@@ -42,7 +42,11 @@ case "$TARGET" in
         # MinGW-w64 cross build from Linux; the posix thread model is required by the C++ threading support.
         TRIPLE=x86_64-w64-mingw32
         STRIP=$TRIPLE-strip
-        PLAT="TARGETOS=windows PTR64=1 PLATFORM=x86 CROSS_BUILD=1 \
+        # The makefile and genie locate the MinGW toolchain through MINGW64 (prefix containing bin/<triple>-gcc).
+        export MINGW64=/usr
+        sudo update-alternatives --set $TRIPLE-gcc /usr/bin/$TRIPLE-gcc-posix >/dev/null 2>&1 || true
+        sudo update-alternatives --set $TRIPLE-g++ /usr/bin/$TRIPLE-g++-posix >/dev/null 2>&1 || true
+        PLAT="TARGETOS=windows PTR64=1 PLATFORM=x86 ARCHITECTURE=_x64 MINGW64=/usr WINDRES=$TRIPLE-windres CROSS_BUILD=1 \
             OVERRIDE_CC=$TRIPLE-gcc-posix OVERRIDE_CXX=$TRIPLE-g++-posix OVERRIDE_LD=$TRIPLE-g++-posix OVERRIDE_AR=$TRIPLE-ar \
             ARCHOPTS=\"$GC\" LDOPTS=\"$LDGC -static-libgcc -static-libstdc++\""
         ;;

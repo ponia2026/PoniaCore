@@ -46,9 +46,19 @@ case "$TARGET" in
         export MINGW64=/usr
         sudo update-alternatives --set $TRIPLE-gcc /usr/bin/$TRIPLE-gcc-posix >/dev/null 2>&1 || true
         sudo update-alternatives --set $TRIPLE-g++ /usr/bin/$TRIPLE-g++-posix >/dev/null 2>&1 || true
+        # The input layer includes the SDL2 headers on Windows too; the MinGW development package provides them.
+        SDLV=2.30.10
+        SDLDIR=$WORK_DIR/sdl2-mingw
+        if [ ! -d "$SDLDIR" ]; then
+            mkdir -p "$SDLDIR"
+            curl -fL --retry 3 "https://github.com/libsdl-org/SDL/releases/download/release-$SDLV/SDL2-devel-$SDLV-mingw.tar.gz" \
+                | tar -xz -C "$SDLDIR" --strip-components=1
+        fi
+        SDLINC=$SDLDIR/x86_64-w64-mingw32/include
+        # -mbig-obj lifts the COFF section limit that very large translation units exceed.
         PLAT="TARGETOS=windows PTR64=1 PLATFORM=x86 ARCHITECTURE=_x64 MINGW64=/usr WINDRES=$TRIPLE-windres CROSS_BUILD=1 \
             OVERRIDE_CC=$TRIPLE-gcc-posix OVERRIDE_CXX=$TRIPLE-g++-posix OVERRIDE_LD=$TRIPLE-g++-posix OVERRIDE_AR=$TRIPLE-ar \
-            ARCHOPTS=\"$GC\" LDOPTS=\"$LDGC -static-libgcc -static-libstdc++\""
+            ARCHOPTS=\"$GC -Wa,-mbig-obj -I$SDLINC\" LDOPTS=\"$LDGC -static-libgcc -static-libstdc++\""
         ;;
     linux-arm64|linux-armhf)
         setup_cross "$TARGET"

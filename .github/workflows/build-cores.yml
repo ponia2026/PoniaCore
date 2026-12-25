@@ -8,15 +8,18 @@ on:
         description: "Core directory name under cores/ (e.g. mupen64plus_next)"
         required: true
       target:
-        description: "Target id (linux-x86_64, linux-arm64, linux-armhf, android-arm64, android-arm)"
+        description: "Target id (linux-x86_64, linux-arm64, linux-armhf, android-arm64, android-arm, windows-x86_64)"
         required: true
         default: linux-arm64
       driver_filter:
         description: "Driver filter file in the core directory (empty = the core's default)"
         required: false
       tag:
-        description: "Release tag to publish to (empty = build only)"
+        description: "Release tag to upload the built zips to (empty = build only; the release must exist)"
         required: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -64,3 +67,14 @@ jobs:
             dist/*.zip
             dist/objsize-*.csv
           if-no-files-found: error
+      - name: Publish to release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in dist/*.zip; do
+            for i in 1 2 3; do
+              gh release upload "${{ inputs.tag }}" "$f" --clobber && break
+              sleep 5
+            done
+          done

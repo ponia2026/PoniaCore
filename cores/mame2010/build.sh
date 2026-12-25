@@ -8,6 +8,23 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 TARGET=${1:?usage: build.sh <target>}
 check_target "$TARGET"
+
+if [ "$TARGET" = windows-x86_64 ]; then
+    # MinGW-w64 cross build (posix thread model). The generated data headers are precompiled in the source tree, so no
+    # host tools are run. platform=win selects the Windows output layer and the x64 calling convention define.
+    WTRIPLE=x86_64-w64-mingw32
+    WSRC=$WORK_DIR/$CORE
+    fetch_source "$UPSTREAM_URL" "$UPSTREAM_REV" "$WSRC"
+    make -C "$WSRC/$MAKE_DIR" clean >/dev/null 2>&1 || true
+    make -C "$WSRC/$MAKE_DIR" -j"$(nproc)" platform=win PTR64=1 \
+        CC="$WTRIPLE-g++-posix" CXX="$WTRIPLE-g++-posix" CC_AS="$WTRIPLE-gcc-posix" LD="$WTRIPLE-g++-posix" AR="$WTRIPLE-ar"
+    WLIB=$WSRC/$MAKE_DIR/${CORE}_libretro.dll
+    [ -f "$WLIB" ] || { echo "build did not produce $WLIB" >&2; exit 1; }
+    $WTRIPLE-strip --strip-unneeded "$WLIB"
+    package_core "$CORE" "$TARGET" "$WLIB"
+    exit 0
+fi
+
 [ "$TARGET" = linux-armhf ] || { echo "$CORE does not support target $TARGET yet" >&2; exit 2; }
 
 TRIPLE=arm-linux-gnueabihf

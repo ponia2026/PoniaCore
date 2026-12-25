@@ -55,7 +55,8 @@ case "$TARGET" in android-arm64|android-arm) ANDROID=1 ;; *) ANDROID= ;; esac
 if [ -n "$ANDROID" ]; then
     # The libretro makefile selects the NDK toolchain and the Android defaults (portable C backend, no network).
     export ANDROID_NDK_HOME=$NDK
-    make -C "$SRC" -f Makefile.libretro -j"$(nproc)" platform=$TARGET SUBTARGET=arcade         $FILTER_OPT OPTIMIZE=s SYMBOLS=0 NOWERROR=1
+    make -C "$SRC" -f Makefile.libretro -j"$(nproc)" platform=$TARGET SUBTARGET=arcade         $FILTER_OPT OPTIMIZE=s SYMBOLS=0 NOWERROR=1 \
+        ARCHOPTS="-fdata-sections" LDOPTS="-Wl,--gc-sections -Wl,--icf=all"
 else
     eval make -C "$SRC" -f makefile -j"$(nproc)" $COMMON $PLAT
 fi
@@ -68,3 +69,8 @@ LIBFILE=$SRC/${CORE}_libretro.so
 $STRIP --strip-unneeded "$LIBFILE"
 ls -l "$LIBFILE"
 package_core "$CORE" "$TARGET" "$LIBFILE"
+
+# OBJ_REPORT=1 writes a per-object size table (raw and xz -9e) next to the packages.
+if [ "${OBJ_REPORT:-0}" = 1 ]; then
+    bash "$HERE/../../scripts/obj-report.sh" "$SRC/build" "$OUT_DIR/objsize-$TARGET.csv" || true
+fi

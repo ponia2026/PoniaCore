@@ -54,9 +54,12 @@ jobs:
         timeout-minutes: 300
         env:
           DRIVER_FILTER: ${{ inputs.driver_filter }}
+          OBJ_REPORT: ${{ inputs.core == 'mamearcade' && '1' || '0' }}
         run: sh cores/${{ inputs.core }}/build.sh ${{ inputs.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.core }}-${{ inputs.target }}
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/objsize-*.csv
           if-no-files-found: error

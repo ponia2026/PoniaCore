@@ -55,6 +55,8 @@ case "$TARGET" in
                 | tar -xz -C "$SDLDIR" --strip-components=1
         fi
         SDLINC=$SDLDIR/x86_64-w64-mingw32/include
+        # Passing SYMBOLS=0 still triggers a post-link symbol dump with the host objdump, which cannot read a PE file.
+        COMMON=$(echo "$COMMON" | sed 's/ SYMBOLS=0//')
         # -mbig-obj lifts the COFF section limit that very large translation units exceed.
         PLAT="TARGETOS=windows PTR64=1 PLATFORM=x86 ARCHITECTURE=_x64 MINGW64=/usr WINDRES=$TRIPLE-windres CROSS_BUILD=1 \
             OVERRIDE_CC=$TRIPLE-gcc-posix OVERRIDE_CXX=$TRIPLE-g++-posix OVERRIDE_LD=$TRIPLE-g++-posix OVERRIDE_AR=$TRIPLE-ar \
